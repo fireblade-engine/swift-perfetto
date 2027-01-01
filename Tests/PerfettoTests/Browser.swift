@@ -41,6 +41,7 @@ enum Browser: String, CaseIterable {
         process.executableURL = program
         process.arguments = ["--port=\(port)"]
         process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
         try process.run()
         defer { process.terminate() }
 
