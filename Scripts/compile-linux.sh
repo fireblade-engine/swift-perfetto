@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
-# Linux family: see Scripts/compile.sh.
+# Linux family: see Scripts/compile.sh and Scripts/package-tools.sh.
 set -euo pipefail
-exec bash Scripts/compile.sh linux
+bash Scripts/compile.sh linux
+bash Scripts/package-tools.sh linux

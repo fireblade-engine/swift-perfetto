@@ -2,5 +2,31 @@
   "repository": "https://github.com/google/perfetto",
   "file": "perfetto-c-sdk-src.zip",
   "tag": "v60.0",
-  "sha256": "715e9ef7080690749620a4e39899b1efb57807042110c93175ec5d09d5097002"
+  "sha256": "715e9ef7080690749620a4e39899b1efb57807042110c93175ec5d09d5097002",
+  "tools": [
+    {
+      "repository": "https://github.com/google/perfetto",
+      "file": "mac-arm64.zip",
+      "tag": "v60.0",
+      "sha256": "324749f05870d15ee72eb7edc14cfba9cc5c329ba365809a4c33f886543434f3"
+    },
+    {
+      "repository": "https://github.com/google/perfetto",
+      "file": "linux-amd64.zip",
+      "tag": "v60.0",
+      "sha256": "62c848fba22e66fb870e2832f697ba0a6a7ce91305b2b16454dadf20051d8e10"
+    },
+    {
+      "repository": "https://github.com/google/perfetto",
+      "file": "windows-amd64.zip",
+      "tag": "v60.0",
+      "sha256": "4c9d4e3180da2c6306d4e877ae55ff03877289724ba2f7bb0e87d07a74a8f177"
+    },
+    {
+      "repository": "https://github.com/google/perfetto",
+      "file": "perfetto-ui.zip",
+      "tag": "v60.0",
+      "sha256": "394469790515812bf18f7aab2fa155dff529336e812a498d43257e13e9ed7469"
+    }
+  ]
 }

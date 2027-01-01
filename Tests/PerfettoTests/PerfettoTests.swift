@@ -92,14 +92,14 @@ import Testing
     }
 }
 
-private func record(_ name: String, _ body: () -> Void) {
+func record(_ name: String, _ body: () -> Void) {
     cperfetto_begin(name)
     body()
     cperfetto_end()
 }
 
 /// The next trace, or nil when Perfetto did not hand over everything.
-private func read(_ recording: OpaquePointer) -> Data? {
+func read(_ recording: OpaquePointer) -> Data? {
     var trace = Data()
     let isComplete = withUnsafeMutablePointer(to: &trace) { trace in
         cperfetto_read(recording, { bytes, count, context in
@@ -110,6 +110,6 @@ private func read(_ recording: OpaquePointer) -> Data? {
     return isComplete ? trace : nil
 }
 
-private extension Data {
+extension Data {
     func contains(_ name: String) -> Bool { range(of: Data(name.utf8)) != nil }
 }

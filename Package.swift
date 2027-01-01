@@ -16,14 +16,18 @@ let systemLibraries: [LinkerSetting] = [
     .linkedLibrary("ws2_32", .when(platforms: [.windows]))
 ]
 
+// The program that reads recordings and the viewer are in archives of their own. They are not declared as targets, so that
+// SwiftPM doesn't download them for everyone who records; who needs them takes URL and checksum from the block above.
+let library = binaries.filter { $0.name.hasPrefix("CPerfetto_") }
+
 let package = Package(
     name: "swift-perfetto",
     platforms: platforms.isEmpty ? nil : platforms, // SwiftPM rejects an empty list
     products: [.library(name: "Perfetto", targets: ["Perfetto"])],
-    targets: binaries + [
+    targets: library + [
         .target(
             name: "Perfetto",
-            dependencies: binaries.map { .target(name: $0.name) },
+            dependencies: library.map { .target(name: $0.name) },
             linkerSettings: systemLibraries
         ),
         .testTarget(name: "PerfettoTests", dependencies: ["Perfetto"], linkerSettings: systemLibraries)

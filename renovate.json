@@ -3,7 +3,7 @@
   "extends": ["github>fireblade-engine/shared-actions//renovate/dependency-repo.json#1.2.11"],
   "customManagers": [
     {
-      "description": "The pin in upstream.json names a release file, so Renovate updates the tag and the file's checksum together. The preset's own rule for tags does not match, because the file stands between repository and tag.",
+      "description": "The pin in upstream.json names a release file, so Renovate updates the tag and the file's checksum together. This holds for each file of the tools too; all of them move in one pull request. The preset's own rule for tags does not match, because the file stands between repository and tag.",
       "customType": "regex",
       "managerFilePatterns": ["/^upstream\\.json$/"],
       "matchStrings": ["\"repository\":\\s*\"https://github\\.com/(?<depName>[^\"]+)\",\\s*\"file\":\\s*\"[^\"]+\",\\s*\"tag\":\\s*\"(?<currentValue>[^\"]+)\",\\s*\"sha256\":\\s*\"(?<currentDigest>[0-9a-f]{64})\""],
