@@ -57,6 +57,8 @@ enum Browser: String, CaseIterable {
         for _ in 0..<60 where !text.contains(expected) {
             try await Task.sleep(for: .seconds(1))
             text = try await evaluate("return document.body.innerText", in: session)
+            // `open` returns before Safari has the file.
+            if text.contains("outside the sandbox") { try await send(Address(url: page), to: session.appending(path: "url")) }
         }
         // The address belongs to nobody, so an answer can't be the reason that nothing is stopped.
         let stopped = try await evaluate("""
