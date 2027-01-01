@@ -4,7 +4,7 @@
 [![release](https://img.shields.io/github/v/release/fireblade-engine/swift-perfetto)](https://github.com/fireblade-engine/swift-perfetto/releases/latest)
 [![build](https://github.com/fireblade-engine/swift-perfetto/actions/workflows/dependency.yml/badge.svg?branch=main)](https://github.com/fireblade-engine/swift-perfetto/actions/workflows/dependency.yml)
 
-[Perfetto](https://perfetto.dev)'s C library for recording traces, as a Swift package with prebuilt static libraries. A program records what its threads do into memory and saves the last seconds as a file when something interesting happened. The file opens on [ui.perfetto.dev](https://ui.perfetto.dev). Developed and maintained as part of the [Fireblade Game Engine project](https://github.com/fireblade-engine).
+[Perfetto](https://perfetto.dev)'s C library for recording traces, as a Swift package with prebuilt static libraries. A program records what its threads do into memory and saves the last seconds as a file when something interesting happened. Each release also has Perfetto's query program and its viewer for these files. Developed and maintained as part of the [Fireblade Game Engine project](https://github.com/fireblade-engine).
 
 ---
 
@@ -69,6 +69,19 @@ cperfetto_stop(recording)
 
 Every function is documented in `CPerfetto.h`. The library itself is documented on [perfetto.dev](https://perfetto.dev/docs/).
 
+### Reading a recording
+
+Each release has an archive `trace_processor_shell_<Apple|Linux|Windows>.artifactbundle.zip` with what reads the recordings. It is of the same Perfetto release as the library. SwiftPM doesn't download it; its URL and checksum are in the `Package.swift` of the release.
+
+- `bin/<triple>/trace_processor_shell` answers questions in SQL: `trace_processor_shell query app.pftrace "select name, dur from slice"`.
+- `runtime/trace_viewer.html` is Perfetto's viewer as one page. It needs no web server. Its policy stops everything it would load or send by itself; links you click still open. To show a recording, write a copy of the page with this line added at its end, and open the copy in a browser (tested with Chrome, Edge and Firefox on every system, and with Safari on macOS from a local server, because its driver can't open files):
+
+  ```html
+  <script type="application/octet-stream" id="recording">BASE64 OF THE RECORDING</script>
+  ```
+
+The page is made by `Scripts/viewer-page.py` from Perfetto's own files. The help of its SQL editor (completion and formatting) is left out. Only the style sheet is changed: it has the fonts inside.
+
 ---
 
 ## Versioning
@@ -90,3 +103,5 @@ How to build, test, update, and release it: [dependency repo guide](https://gith
 The code in this repository is licensed under the MIT License. See [LICENSE](LICENSE) for details.
 
 The packaged library keeps its own license, which your product must also follow: Perfetto, Apache License 2.0, [LICENSES/Perfetto.txt](LICENSES/Perfetto.txt).
+
+The query program and the viewer contain more libraries. Their licenses are in [LICENSES/trace_processor_shell.txt](LICENSES/trace_processor_shell.txt) and [LICENSES/trace_viewer.txt](LICENSES/trace_viewer.txt). They apply only if you pass these two on.
