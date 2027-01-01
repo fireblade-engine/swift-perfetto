@@ -10,7 +10,7 @@
 
 ## Installation
 
-swift-perfetto requires Swift 6.2 or later and Swift Package Manager (SPM). It supports macOS (arm64), Linux (x86_64), and Windows (x86_64). On Windows the library links with Visual Studio 2022 (Microsoft toolset 14.44) and newer.
+swift-perfetto requires Swift 6.2 or later and Swift Package Manager (SPM). It supports macOS (arm64), Linux (x86_64), and Windows (x86_64). On Windows, from 60.0.2, the library links with Visual Studio 2022 (Microsoft toolset 14.44) and newer.
 
 Add it to your `Package.swift`:
 
@@ -22,7 +22,7 @@ let package = Package(
     name: "MyApp",
     platforms: [.macOS(.v15)],
     dependencies: [
-        .package(url: "https://github.com/fireblade-engine/swift-perfetto.git", from: "60.0.0")
+        .package(url: "https://github.com/fireblade-engine/swift-perfetto.git", from: "60.0.2")
     ],
     targets: [
         .executableTarget(
