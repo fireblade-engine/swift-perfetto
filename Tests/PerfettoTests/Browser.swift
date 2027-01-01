@@ -43,8 +43,8 @@ enum Browser: String, CaseIterable {
         process.arguments = ["--port=\(driver.port)"]
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
-        try process.run()
-        defer { Self.stop(process) }
+        let running = try Running(process)
+        defer { running.stop() }
 
         let sessions = driver.address.appending(path: "session")
         let session = try await sessions.appending(path: start(at: sessions))
@@ -53,7 +53,7 @@ enum Browser: String, CaseIterable {
         // Safari's driver may not open files, so Safari gets the page from a server on this computer.
         let port = 9604
         let server = self == .safari ? try await Self.serve(page.deletingLastPathComponent(), port: port) : nil
-        defer { server.map(Self.stop) }
+        defer { server?.stop() }
         if self == .safari, let served = URL(string: "http://127.0.0.1:\(port)/\(page.lastPathComponent)") { address = served }
         #endif
         try await send(Address(url: address), to: session.appending(path: "url"))
@@ -112,37 +112,27 @@ enum Browser: String, CaseIterable {
 
     #if os(macOS)
     /// Serves the folder on this computer until the process is stopped, and returns once it answers.
-    private static func serve(_ folder: URL, port: Int) async throws -> Process {
+    private static func serve(_ folder: URL, port: Int) async throws -> Running {
         let server = Process()
         server.executableURL = URL(filePath: "/usr/bin/env")
         server.arguments = ["python3", "-m", "http.server", "\(port)", "--bind", "127.0.0.1", "--directory", folder.path]
         server.standardOutput = FileHandle.nullDevice
         server.standardError = FileHandle.nullDevice
-        try server.run()
+        let running = try Running(server)
         guard let root = URL(string: "http://127.0.0.1:\(port)/") else { throw Error(reason: "no address for the port \(port)") }
         // It needs some seconds until it listens.
         for _ in 0..<60 {
             do {
                 _ = try await URLSession.shared.data(from: root)
-                return server
+                return running
             } catch let error as URLError where error.code != .timedOut {
                 try await Task.sleep(for: .milliseconds(500))
             }
         }
-        stop(server)
+        running.stop()
         throw Error(reason: "the server for \(folder.path) doesn't listen")
     }
     #endif
-
-    private static func stop(_ process: Process) {
-        #if os(Windows)
-        process.terminate()
-        #else
-        // On Linux the drivers outlive the signal that `terminate()` sends.
-        kill(process.processIdentifier, SIGKILL)
-        #endif
-        process.waitUntilExit()
-    }
 }
 
 extension Browser {

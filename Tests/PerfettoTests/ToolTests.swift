@@ -60,7 +60,15 @@ extension PerfettoTests {
         }
     }
 
-    private func withTools(_ body: (Tools, URL) async throws -> Void) async throws {
+    /// Runs a test of the tools, and ends the whole run with its name if it hangs.
+    private func withTools(_ test: String = #function, _ body: (Tools, URL) async throws -> Void) async throws {
+        // A time limit on the test only cancels its task, which doesn't end a blocking call.
+        let deadline = DispatchWorkItem {
+            FileHandle.standardError.write(Data("error: \(test) hangs: not done after 5 minutes\n".utf8))
+            exit(1)
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(300), execute: deadline)
+        defer { deadline.cancel() }
         let folder = FileManager.default.temporaryDirectory.appending(path: "swift-perfetto-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer {

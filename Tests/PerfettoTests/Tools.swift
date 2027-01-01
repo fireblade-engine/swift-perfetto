@@ -72,9 +72,9 @@ func run(_ program: Program, _ arguments: [String], in folder: URL) throws -> St
     process.currentDirectoryURL = folder
     let output = Pipe()
     process.standardOutput = output
-    try process.run()
+    let running = try Running(process)
     let text = try output.fileHandleForReading.readToEnd() ?? Data()
-    process.waitUntilExit()
+    running.waitForEnd()
     guard process.terminationStatus == 0 else {
         throw Tools.Error(program: program, status: process.terminationStatus)
     }
@@ -86,5 +86,35 @@ extension Tools {
     struct Error: Swift.Error {
         let program: Program
         let status: Int32
+    }
+}
+
+/// A program that was started, and how to wait for its end.
+///
+/// `waitUntilExit()` isn't used: called from async code it sometimes never returns, because nobody hands it the program's end.
+struct Running {
+    private let process: Process
+    private let ended = DispatchSemaphore(value: 0)
+
+    init(_ process: Process) throws {
+        self.process = process
+        process.terminationHandler = { [ended] _ in ended.signal() }
+        try process.run()
+    }
+
+    /// Blocks until the program has ended. Foundation signals that on a queue of its own.
+    func waitForEnd() {
+        ended.wait()
+    }
+
+    /// Ends the program and waits until it is gone.
+    func stop() {
+        #if os(Windows)
+        process.terminate()
+        #else
+        // On Linux the drivers outlive the signal that `terminate()` sends.
+        kill(process.processIdentifier, SIGKILL)
+        #endif
+        waitForEnd()
     }
 }
