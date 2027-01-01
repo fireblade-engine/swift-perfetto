@@ -23,10 +23,11 @@ grep -qF "Checked against Perfetto $tag." LICENSES/trace_viewer.txt ||
   { echo "error: check the licenses of the libraries in Perfetto $tag's program and viewer, then name $tag in LICENSES/trace_viewer.txt" >&2; exit 1; }
 # The viewer's code names the packages it contains, which covers the larger part of them.
 bundles=(.upstream/viewer/*/{frontend,engine}_bundle.js)
-# A part of the code is named after its place in node_modules, or, where the bundler made it itself, after "\0".
-packages=$({ grep -ohE 'node_modules/\.pnpm/[^/]+/node_modules/(@[^/]+/)?[^/"'"'"' ]+' "${bundles[@]}" | sed -E 's#.*/node_modules/##'
-  grep -ohE '#region \\0(@[^+ ]+\+)?[^@:/ ]+(@[^/ ]+)?/' "${bundles[@]}" | sed -E 's/#region .0//; s/@[0-9][^/]*//; s#/$##; s#\+#/#'; } | sort -u)
-[ -n "$packages" ] || { echo "error: the viewer's code no longer names its packages, so their licenses can't be checked" >&2; exit 1; }
+named=$({ grep -ohE 'node_modules/\.pnpm/[^/]+/node_modules/(@[^/]+/)?[^/"'"'"' ]+' "${bundles[@]}" || true; } | sed -E 's#.*/node_modules/##')
+[ -n "$named" ] || { echo "error: the viewer's code no longer names its packages, so their licenses can't be checked" >&2; exit 1; }
+# Parts the bundler made itself are named after "\0" instead, and there may be none.
+made=$({ grep -ohE '#region \\0(@[^+ ]+\+)?[^@:/ ]+(@[^/ ]+)?/' "${bundles[@]}" || true; } | sed -E 's/#region .0//; s/@[0-9][^/]*//; s#/$##; s#\+#/#')
+packages=$(printf '%s\n%s\n' "$named" "$made" | sed '/^$/d' | sort -u)
 for package in $packages; do
   grep -qxF -- "- $package" LICENSES/trace_viewer.txt || { echo "error: LICENSES/trace_viewer.txt has no license of $package, which the viewer contains" >&2; exit 1; }
 done

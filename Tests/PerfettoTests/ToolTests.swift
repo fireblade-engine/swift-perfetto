@@ -37,6 +37,8 @@ extension PerfettoTests {
     /// SwiftPM downloads every binary target of the package, so the tools must not be one.
     @Test(.enabled(if: Tools.areExpected, "no archives in dist/"))
     func packageDoesNotDownloadTheTools() throws {
+        let deadline = deadline(for: #function)
+        defer { deadline.cancel() }
         let folder = FileManager.default.temporaryDirectory.appending(path: "swift-perfetto-\(UUID().uuidString)")
         let root = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../..").standardizedFileURL
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -62,12 +64,7 @@ extension PerfettoTests {
 
     /// Runs a test of the tools, and ends the whole run with its name if it hangs.
     private func withTools(_ test: String = #function, _ body: (Tools, URL) async throws -> Void) async throws {
-        // A time limit on the test only cancels its task, which doesn't end a blocking call.
-        let deadline = DispatchWorkItem {
-            FileHandle.standardError.write(Data("error: \(test) hangs: not done after 5 minutes\n".utf8))
-            exit(1)
-        }
-        DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(300), execute: deadline)
+        let deadline = deadline(for: test)
         defer { deadline.cancel() }
         let folder = FileManager.default.temporaryDirectory.appending(path: "swift-perfetto-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -75,6 +72,17 @@ extension PerfettoTests {
             do { try FileManager.default.removeItem(at: folder) } catch { Issue.record(error) }
         }
         try await body(Tools(into: folder), folder)
+    }
+
+    /// Ends the whole run with the test's name, unless cancelled within 5 minutes.
+    private func deadline(for test: String) -> DispatchWorkItem {
+        // A time limit on the test only cancels its task, which doesn't end a blocking call.
+        let deadline = DispatchWorkItem {
+            FileHandle.standardError.write(Data("error: \(test) hangs: not done after 5 minutes\n".utf8))
+            exit(1)
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(300), execute: deadline)
+        return deadline
     }
 
     private func sample() throws -> Data {
