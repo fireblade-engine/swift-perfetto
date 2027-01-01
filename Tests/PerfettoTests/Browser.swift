@@ -48,14 +48,18 @@ enum Browser: String, CaseIterable {
 
         let sessions = driver.address.appending(path: "session")
         let session = try await sessions.appending(path: start(at: sessions))
+        #if os(macOS)
+        // Safari may only read files a person has opened with it, so its driver alone can't open one.
+        if self == .safari { try run("/usr/bin/open", ["-a", "Safari", page.path], in: page.deletingLastPathComponent()) }
+        #endif
         try await send(Address(url: page), to: session.appending(path: "url"))
         var text = ""
         for _ in 0..<60 where !text.contains(expected) {
             try await Task.sleep(for: .seconds(1))
-            text = try await run("return document.body.innerText", in: session)
+            text = try await evaluate("return document.body.innerText", in: session)
         }
         // The address belongs to nobody, so an answer can't be the reason that nothing is stopped.
-        let stopped = try await run("""
+        let stopped = try await evaluate("""
         return new Promise((resolve) => {
           addEventListener('securitypolicyviolation', (event) => resolve(event.effectiveDirective), {once: true});
           fetch('https://outside.invalid/').catch(() => setTimeout(() => resolve('nothing'), 5000));
@@ -80,7 +84,7 @@ enum Browser: String, CaseIterable {
         throw Error(reason: "the driver of \(self) doesn't listen")
     }
 
-    private func run(_ script: String, in session: URL) async throws -> String {
+    private func evaluate(_ script: String, in session: URL) async throws -> String {
         try await JSONDecoder().decode(Answer<String>.self, from: send(Script(script: script), to: session.appending(path: "execute/sync"))).value
     }
 

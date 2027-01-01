@@ -48,7 +48,7 @@ struct Tools {
 
 /// What a program printed. Programs without a folder are looked up in the `PATH`.
 @discardableResult
-private func run(_ program: String, _ arguments: [String], in folder: URL) throws -> String {
+func run(_ program: String, _ arguments: [String], in folder: URL) throws -> String {
     let process = Process()
     #if os(Windows)
     process.executableURL = URL(filePath: program.contains("/") ? program : "C:/Windows/System32/cmd.exe")
