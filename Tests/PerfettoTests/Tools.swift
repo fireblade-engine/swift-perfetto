@@ -24,7 +24,7 @@ struct Tools {
         bundle = folder.appending(path: "trace_processor_shell.artifactbundle")
     }
 
-    /// The result of a query as text with a line per row.
+    /// The result of a query as text with a line per row, between the lines the program logs.
     func query(_ sql: String, of recording: URL) throws -> String {
         #if os(macOS)
         let program = bundle.appending(path: "bin/arm64-apple-macosx/trace_processor_shell")
@@ -72,7 +72,8 @@ func run(_ program: Program, _ arguments: [String], in folder: URL) throws -> St
     process.currentDirectoryURL = folder
     let output = Pipe()
     process.standardOutput = output
-    // The errors go the same way: a program that hangs must not hold the test run's own, or the run outlasts its deadline.
+    // The errors go the same way: a program that hangs must not hold the test run's own, or the run outlasts its deadline. What it
+    // printed is only seen if it ends.
     process.standardError = output
     let running = try Running(process)
     let text = try output.fileHandleForReading.readToEnd() ?? Data()
