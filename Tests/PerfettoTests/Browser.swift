@@ -48,17 +48,19 @@ enum Browser: String, CaseIterable {
 
         let sessions = driver.address.appending(path: "session")
         let session = try await sessions.appending(path: start(at: sessions))
+        var address = page
         #if os(macOS)
-        // Safari may only read files a person has opened with it, so its driver alone can't open one.
-        if self == .safari { try run("/usr/bin/open", ["-a", "Safari", page.path], in: page.deletingLastPathComponent()) }
+        // Safari's driver may not open files, so Safari gets the page from a server on this computer.
+        let port = 9604
+        let server = self == .safari ? try await Self.serve(page.deletingLastPathComponent(), port: port) : nil
+        defer { server.map(Self.stop) }
+        if self == .safari, let served = URL(string: "http://127.0.0.1:\(port)/\(page.lastPathComponent)") { address = served }
         #endif
-        try await send(Address(url: page), to: session.appending(path: "url"))
+        try await send(Address(url: address), to: session.appending(path: "url"))
         var text = ""
         for _ in 0..<60 where !text.contains(expected) {
             try await Task.sleep(for: .seconds(1))
             text = try await evaluate("return document.body.innerText", in: session)
-            // `open` returns before Safari has the file.
-            if text.contains("outside the sandbox") { try await send(Address(url: page), to: session.appending(path: "url")) }
         }
         // The address belongs to nobody, so an answer can't be the reason that nothing is stopped.
         let stopped = try await evaluate("""
@@ -107,6 +109,30 @@ enum Browser: String, CaseIterable {
         }
         return data
     }
+
+    #if os(macOS)
+    /// Serves the folder on this computer until the process is stopped, and returns once it answers.
+    private static func serve(_ folder: URL, port: Int) async throws -> Process {
+        let server = Process()
+        server.executableURL = URL(filePath: "/usr/bin/env")
+        server.arguments = ["python3", "-m", "http.server", "\(port)", "--bind", "127.0.0.1", "--directory", folder.path]
+        server.standardOutput = FileHandle.nullDevice
+        server.standardError = FileHandle.nullDevice
+        try server.run()
+        guard let root = URL(string: "http://127.0.0.1:\(port)/") else { throw Error(reason: "no address for the port \(port)") }
+        // It needs some seconds until it listens.
+        for _ in 0..<60 {
+            do {
+                _ = try await URLSession.shared.data(from: root)
+                return server
+            } catch let error as URLError where error.code != .timedOut {
+                try await Task.sleep(for: .milliseconds(500))
+            }
+        }
+        stop(server)
+        throw Error(reason: "the server for \(folder.path) doesn't listen")
+    }
+    #endif
 
     private static func stop(_ process: Process) {
         #if os(Windows)

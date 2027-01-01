@@ -74,7 +74,7 @@ Every function is documented in `CPerfetto.h`. The library itself is documented 
 Each release has an archive `trace_processor_shell_<Apple|Linux|Windows>.artifactbundle.zip` with what reads the recordings. It is of the same Perfetto release as the library. SwiftPM doesn't download it; its URL and checksum are in the `Package.swift` of the release.
 
 - `bin/<triple>/trace_processor_shell` answers questions in SQL: `trace_processor_shell query app.pftrace "select name, dur from slice"`.
-- `runtime/trace_viewer.html` is Perfetto's viewer as one page. It needs no web server. Its policy stops everything it would load or send by itself; links you click still open. To show a recording, write a copy of the page with this line added at its end, and open the copy in a browser (tested with Chrome, Edge and Firefox on every system, and Safari on macOS):
+- `runtime/trace_viewer.html` is Perfetto's viewer as one page. It needs no web server. Its policy stops everything it would load or send by itself; links you click still open. To show a recording, write a copy of the page with this line added at its end, and open the copy in a browser (tested with Chrome, Edge and Firefox on every system, and with Safari on macOS from a local server, because its driver can't open files):
 
   ```html
   <script type="application/octet-stream" id="recording">BASE64 OF THE RECORDING</script>
