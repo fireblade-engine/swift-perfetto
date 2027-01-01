@@ -16,10 +16,13 @@ chmod +x "$out/$triple/$program"
 bash Scripts/fetch-release-file.sh perfetto-ui.zip .upstream/viewer
 python3 -I Scripts/viewer-page.py .upstream/viewer Scripts/viewer-page.js "$out/runtime/trace_viewer.html"
 
-# The packages in the viewer change with Perfetto, and their licenses have to come along. The viewer's code names the package of each part.
-# shortcut: libraries compiled into the query program or the viewer's WebAssembly files are not seen here; read Perfetto's release notes
-# for new ones, and add a check when Perfetto publishes a list of them.
-packages=$({ grep -ohE 'node_modules/\.pnpm/[^/]+/node_modules/(@[^/]+/)?[^/"'"'"' ]+' .upstream/viewer/*/frontend_bundle.js || true; } | sed -E 's#.*/node_modules/##' | sort -u)
+# The libraries in Perfetto's files change with its releases, and their licenses have to come along. A check can't find them all: the ones
+# compiled into the query program and the WebAssembly files carry no name. So each release of Perfetto waits until a person has looked at it.
+tag=$(grep -m1 '"tag"' upstream.json | cut -d'"' -f4)
+grep -qF "Checked against Perfetto $tag." LICENSES/trace_viewer.txt ||
+  { echo "error: check the licenses of the libraries in Perfetto $tag's program and viewer, then name $tag in LICENSES/trace_viewer.txt" >&2; exit 1; }
+# The viewer's code names the packages it contains, which covers the larger part of them.
+packages=$({ grep -ohE 'node_modules/\.pnpm/[^/]+/node_modules/(@[^/]+/)?[^/"'"'"' ]+' .upstream/viewer/*/{frontend,engine}_bundle.js || true; } | sed -E 's#.*/node_modules/##' | sort -u)
 [ -n "$packages" ] || { echo "error: the viewer's code no longer names its packages, so their licenses can't be checked" >&2; exit 1; }
 for package in $packages; do
   grep -qxF -- "- $package" LICENSES/trace_viewer.txt || { echo "error: LICENSES/trace_viewer.txt has no license of $package, which the viewer contains" >&2; exit 1; }

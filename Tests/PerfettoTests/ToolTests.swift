@@ -25,12 +25,12 @@ extension PerfettoTests {
             let html = String(decoding: try Data(contentsOf: page), as: UTF8.self)
             let start = try #require(html.range(of: "Content-Security-Policy\" content=\""))
             let policy = html[start.upperBound...].prefix { $0 != "\"" }
-            let rules = policy.split(separator: "; ").map(String.init).filter { !$0.hasPrefix("script-src ") }
+            // The hash of the start script changes with it.
+            let rules = policy.replacing(/'sha256-[A-Za-z0-9+\/=]+'/, with: "HASH").split(separator: "; ").map(String.init)
             #expect(rules == [
-                "default-src 'none'", "worker-src blob:", "style-src 'unsafe-inline' blob:", "font-src data:", "img-src data: blob:",
-                "connect-src data: blob:", "form-action 'none'", "base-uri 'none'",
+                "default-src 'none'", "script-src HASH 'wasm-unsafe-eval' blob:", "worker-src blob:", "style-src 'unsafe-inline' blob:", "font-src data:",
+                "img-src data: blob:", "connect-src data: blob:", "form-action 'none'", "base-uri 'none'",
             ])
-            #expect(policy.contains("; script-src 'sha256-"))
         }
     }
 
@@ -39,7 +39,10 @@ extension PerfettoTests {
     func packageDoesNotDownloadTheTools() throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "swift-perfetto-\(UUID().uuidString)")
         let root = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../..").standardizedFileURL
-        let manifest = try run("swift", ["package", "dump-package", "--package-path", root.path, "--scratch-path", folder.path], in: root)
+        defer {
+            do { try FileManager.default.removeItem(at: folder) } catch { Issue.record(error) }
+        }
+        let manifest = try run(.named("swift"), ["package", "dump-package", "--package-path", root.path, "--scratch-path", folder.path], in: root)
         #expect(manifest.contains("CPerfetto_"))
         #expect(!manifest.contains("trace_processor_shell"))
     }

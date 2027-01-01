@@ -20,7 +20,7 @@ struct Tools {
         let family = "Linux"
         #endif
         let archive = Self.dist.appending(path: "trace_processor_shell_\(family).artifactbundle.zip")
-        try run("cmake", ["-E", "tar", "xf", archive.path], in: folder)
+        try run(.named("cmake"), ["-E", "tar", "xf", archive.path], in: folder)
         bundle = folder.appending(path: "trace_processor_shell.artifactbundle")
     }
 
@@ -33,7 +33,7 @@ struct Tools {
         #else
         let program = bundle.appending(path: "bin/x86_64-unknown-linux-gnu/trace_processor_shell")
         #endif
-        return try run(program.path, ["query", "--no-agent", recording.path, sql], in: bundle)
+        return try run(.file(program), ["query", "--no-agent", recording.path, sql], in: bundle)
     }
 
     /// A page that shows the recording.
@@ -46,17 +46,29 @@ struct Tools {
     }
 }
 
-/// What a program printed. Programs without a folder are looked up in the `PATH`.
+/// A program to run: a file, or a name that is looked up in the `PATH`.
+enum Program {
+    case file(URL)
+    case named(String)
+}
+
+/// What a program printed.
 @discardableResult
-func run(_ program: String, _ arguments: [String], in folder: URL) throws -> String {
+func run(_ program: Program, _ arguments: [String], in folder: URL) throws -> String {
     let process = Process()
-    #if os(Windows)
-    process.executableURL = URL(filePath: program.contains("/") ? program : "C:/Windows/System32/cmd.exe")
-    process.arguments = program.contains("/") ? arguments : ["/c", program] + arguments
-    #else
-    process.executableURL = URL(filePath: program.contains("/") ? program : "/usr/bin/env")
-    process.arguments = program.contains("/") ? arguments : [program] + arguments
-    #endif
+    switch program {
+    case .file(let file):
+        process.executableURL = file
+        process.arguments = arguments
+    case .named(let name):
+        #if os(Windows)
+        process.executableURL = URL(filePath: "C:/Windows/System32/cmd.exe")
+        process.arguments = ["/c", name] + arguments
+        #else
+        process.executableURL = URL(filePath: "/usr/bin/env")
+        process.arguments = [name] + arguments
+        #endif
+    }
     process.currentDirectoryURL = folder
     let output = Pipe()
     process.standardOutput = output
@@ -72,7 +84,7 @@ func run(_ program: String, _ arguments: [String], in folder: URL) throws -> Str
 extension Tools {
     /// A program that failed.
     struct Error: Swift.Error {
-        let program: String
+        let program: Program
         let status: Int32
     }
 }
