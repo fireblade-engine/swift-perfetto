@@ -1,0 +1,6 @@
+{
+  "repository": "https://github.com/google/perfetto",
+  "file": "perfetto-c-sdk-src.zip",
+  "tag": "v60.0",
+  "sha256": "715e9ef7080690749620a4e39899b1efb57807042110c93175ec5d09d5097002"
+}
