@@ -121,3 +121,14 @@ struct Running {
         waitForEnd()
     }
 }
+
+/// Ends the whole run with the test's name, unless cancelled in time. A time limit on the test only cancels its task, which doesn't
+/// end a blocking call.
+func deadline(for test: String, after time: DispatchTimeInterval) -> DispatchWorkItem {
+    let deadline = DispatchWorkItem {
+        FileHandle.standardError.write(Data("error: \(test) hangs: not done in time\n".utf8))
+        exit(1)
+    }
+    DispatchQueue.global().asyncAfter(deadline: .now() + time, execute: deadline)
+    return deadline
+}
