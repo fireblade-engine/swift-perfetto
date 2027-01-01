@@ -15,10 +15,11 @@ Write-Host "Microsoft toolset $($oldest.Name)"
 bash Scripts/compile.sh windows
 if ($LASTEXITCODE -ne 0) { throw "compile.sh failed" }
 
-# The check: every object of the library links with that toolset's own libraries.
+# The check: every object of the library links with that toolset's own libraries. The library path is given because LIB,
+# where it is set, wins over VCToolsInstallDir. Clang adds the static C runtime's default library, which clashes with /MD.
 $library = (Get-ChildItem build\CPerfetto_Windows -Recurse -Filter CPerfetto.lib).FullName
 Set-Content build\link-check.c 'int main(void) { return 0; }'
-clang -target x86_64-unknown-windows-msvc -fms-runtime-lib=dll build\link-check.c -o build\link-check.exe "-Wl,/WHOLEARCHIVE:$library" -lws2_32
+clang -target x86_64-unknown-windows-msvc -fms-runtime-lib=dll build\link-check.c -o build\link-check.exe "-Wl,/WHOLEARCHIVE:$library" "-Wl,/LIBPATH:$($oldest.FullName)\lib\x64" "-Wl,/NODEFAULTLIB:libcmt" -lws2_32
 if ($LASTEXITCODE -ne 0) { throw "CPerfetto.lib does not link with Microsoft toolset $($oldest.Name)" }
 Remove-Item build\link-check.*
 
