@@ -20,7 +20,8 @@ enum Browser: String, CaseIterable {
     private var capabilities: [String: Any] {
         switch self {
         case .chrome: ["browserName": "chrome", "goog:chromeOptions": ["args": ["--headless=new"]]]
-        case .edge: ["browserName": "MicrosoftEdge", "ms:edgeOptions": ["args": ["--headless=new"]]]
+        // Ubuntu doesn't let Edge build its sandbox. The test only opens a page it wrote itself.
+        case .edge: ["browserName": "MicrosoftEdge", "ms:edgeOptions": ["args": ["--headless=new", "--no-sandbox"]]]
         case .firefox: ["browserName": "firefox", "moz:firefoxOptions": ["args": ["-headless"]]]
         }
     }
