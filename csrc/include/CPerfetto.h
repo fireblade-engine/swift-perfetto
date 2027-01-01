@@ -48,7 +48,7 @@ void cperfetto_slice(const char *track, uint64_t row, const char *name, uint64_t
 /// Call it on each thread whose latest slices have to be in the next `cperfetto_read`.
 void cperfetto_flush_thread(const char *name);
 
-/// Takes everything out of the ring buffer and passes it to `callback` in several parts, on the calling thread.
+/// Takes everything out of the ring buffer and passes it to `callback` in several parts. The calls come from a thread of Perfetto while this one waits.
 ///
 /// Together the parts are a trace file. The traces of several calls, one after another in one file, are one trace too.
 /// Slices that are open now have no end in this trace. Other threads may go on recording; one thread reads at a time.
