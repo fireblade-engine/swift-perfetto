@@ -72,11 +72,13 @@ func run(_ program: Program, _ arguments: [String], in folder: URL) throws -> St
     process.currentDirectoryURL = folder
     let output = Pipe()
     process.standardOutput = output
+    // The errors go the same way: a program that hangs must not hold the test run's own, or the run outlasts its deadline.
+    process.standardError = output
     let running = try Running(process)
     let text = try output.fileHandleForReading.readToEnd() ?? Data()
     running.waitForEnd()
     guard process.terminationStatus == 0 else {
-        throw Tools.Error(program: program, status: process.terminationStatus)
+        throw Tools.Error(program: program, status: process.terminationStatus, output: String(decoding: text, as: UTF8.self))
     }
     return String(decoding: text, as: UTF8.self)
 }
@@ -86,6 +88,7 @@ extension Tools {
     struct Error: Swift.Error {
         let program: Program
         let status: Int32
+        let output: String
     }
 }
 
