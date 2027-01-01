@@ -9,6 +9,14 @@
       "matchStrings": ["\"repository\":\\s*\"https://github\\.com/(?<depName>[^\"]+)\",\\s*\"file\":\\s*\"[^\"]+\",\\s*\"tag\":\\s*\"(?<currentValue>[^\"]+)\",\\s*\"sha256\":\\s*\"(?<currentDigest>[0-9a-f]{64})\""],
       "datasourceTemplate": "github-release-attachments",
       "versioningTemplate": "semver-coerced"
+    },
+    {
+      "description": "The source the Linux query program is built from: tag and commit, moved in the same pull request. The commit stands before the tag so that the preset's rule for tags, which would leave the commit behind, does not match.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^upstream\\.json$/"],
+      "matchStrings": ["\"repository\":\\s*\"https://github\\.com/(?<depName>[^\"]+)\",\\s*\"commit\":\\s*\"(?<currentDigest>[0-9a-f]{40})\",\\s*\"tag\":\\s*\"(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver-coerced"
     }
   ]
 }

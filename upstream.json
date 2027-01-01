@@ -3,18 +3,17 @@
   "file": "perfetto-c-sdk-src.zip",
   "tag": "v60.0",
   "sha256": "715e9ef7080690749620a4e39899b1efb57807042110c93175ec5d09d5097002",
+  "source": {
+    "repository": "https://github.com/google/perfetto",
+    "commit": "94182a3dcb832f85f16f14f5788e9e93e4b5425e",
+    "tag": "v60.0"
+  },
   "tools": [
     {
       "repository": "https://github.com/google/perfetto",
       "file": "mac-arm64.zip",
       "tag": "v60.0",
       "sha256": "324749f05870d15ee72eb7edc14cfba9cc5c329ba365809a4c33f886543434f3"
-    },
-    {
-      "repository": "https://github.com/google/perfetto",
-      "file": "linux-amd64.zip",
-      "tag": "v60.0",
-      "sha256": "62c848fba22e66fb870e2832f697ba0a6a7ce91305b2b16454dadf20051d8e10"
     },
     {
       "repository": "https://github.com/google/perfetto",
