@@ -14,8 +14,9 @@ import sys
 
 viewer, start, page = map(pathlib.Path, sys.argv[1:])
 [version] = [folder for folder in viewer.iterdir() if folder.is_dir()]
-# Not used to show a recording: converters for other formats, Chrome's older viewer, pictures of the recording page.
-unused = ("ai_skills/", "traceconv", "assets/catapult", "assets/rec_", "manifest.json", "index.html")
+# Not used to show a recording: converters for other formats, Chrome's older viewer, pictures of the recording page, and second copies of
+# files in assets/.
+unused = ("ai_skills/", "traceconv", "syntaqlite-", "assets/catapult", "assets/rec_", "manifest.json", "index.html")
 
 
 def encoded(data: bytes) -> str:
@@ -31,7 +32,7 @@ for file in sorted(version.rglob("*")):
 # A style sheet can't ask the start script for its fonts.
 fonts = re.compile(r"""url\(["']?(?:\./)?(assets/[^)"']+\.woff2)["']?\)""")
 style = fonts.sub(lambda font: f"url(data:font/woff2;base64,{encoded(files[font[1]])})", files["frontend.css"].decode())
-files["frontend.css"] = style.encode()
+files["frontend.css"] = f"/* Changed from Perfetto's own file: the fonts are inside. */\n{style}".encode()
 
 script = start.read_text(encoding="utf-8")  # with LF line ends on every system, as the browser computes the hash
 policy = "; ".join([

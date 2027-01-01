@@ -4,20 +4,22 @@ import Foundation
 struct Tools {
     private let bundle: URL
 
-    /// Nil where no such archive lies, as in a checkout of a release.
-    static let archive: URL? = {
-        let dist = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../dist").standardizedFileURL
-        #if os(macOS)
-        let file = dist.appending(path: "trace_processor_shell_Apple.artifactbundle.zip")
-        #elseif os(Windows)
-        let file = dist.appending(path: "trace_processor_shell_Windows.artifactbundle.zip")
-        #else
-        let file = dist.appending(path: "trace_processor_shell_Linux.artifactbundle.zip")
-        #endif
-        return FileManager.default.fileExists(atPath: file.path) ? file : nil
-    }()
+    /// The folder with the archives of a build. A checkout of a release has none.
+    private static let dist = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../dist").standardizedFileURL
 
-    init(unpacking archive: URL, into folder: URL) throws {
+    /// Whether there are archives of a build, so that the one with the tools has to be among them.
+    static let areExpected = FileManager.default.fileExists(atPath: dist.path)
+
+    /// Unpacks the archive of this system.
+    init(into folder: URL) throws {
+        #if os(macOS)
+        let family = "Apple"
+        #elseif os(Windows)
+        let family = "Windows"
+        #else
+        let family = "Linux"
+        #endif
+        let archive = Self.dist.appending(path: "trace_processor_shell_\(family).artifactbundle.zip")
         try run("cmake", ["-E", "tar", "xf", archive.path], in: folder)
         bundle = folder.appending(path: "trace_processor_shell.artifactbundle")
     }
@@ -62,12 +64,15 @@ private func run(_ program: String, _ arguments: [String], in folder: URL) throw
     let text = try output.fileHandleForReading.readToEnd() ?? Data()
     process.waitUntilExit()
     guard process.terminationStatus == 0 else {
-        throw ToolFailure(program: program, status: process.terminationStatus)
+        throw Tools.Error(program: program, status: process.terminationStatus)
     }
     return String(decoding: text, as: UTF8.self)
 }
 
-struct ToolFailure: Error {
-    let program: String
-    let status: Int32
+extension Tools {
+    /// A program that failed.
+    struct Error: Swift.Error {
+        let program: String
+        let status: Int32
+    }
 }

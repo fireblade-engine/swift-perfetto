@@ -6,7 +6,7 @@ import Testing
 extension PerfettoTests {
     private static let isOnGitHub = ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true"
 
-    @Test(.enabled(if: Tools.archive != nil, "no archive of the tools in dist/"))
+    @Test(.enabled(if: Tools.areExpected, "no archives in dist/"))
     func queryProgramReadsTheRecording() async throws {
         try await withTools { tools, folder in
             let recording = folder.appending(path: "recording.pftrace")
@@ -17,22 +17,25 @@ extension PerfettoTests {
         }
     }
 
-    @Test(.enabled(if: Tools.archive != nil && isOnGitHub, "needs the archive in dist/ and the browsers of GitHub's runners"), arguments: Browser.allCases)
-    func viewerShowsTheLanes(in browser: Browser) async throws {
+    @Test(.enabled(if: Tools.areExpected && isOnGitHub, "needs the archives in dist/ and the browsers of GitHub's runners"), arguments: Browser.allCases)
+    func viewerShowsTheLanesAndReachesNobody(in browser: Browser) async throws {
         try await withTools { tools, folder in
             let page = folder.appending(path: "recording.html")
             try tools.writePage(showing: sample(), to: page)
             // The name of a lane is text in the page; bars are only painted.
-            let text = try await browser.text(of: page, waitingFor: "Device")
-            #expect(text.contains("Device"))
+            let visit = try await browser.visit(page, waitingFor: "Device")
+            #expect(visit.text.contains("Device"))
+            #expect(visit.stopped == "connect-src")
         }
     }
 
     private func withTools(_ body: (Tools, URL) async throws -> Void) async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "swift-perfetto-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        try await body(Tools(unpacking: #require(Tools.archive), into: folder), folder)
+        defer {
+            do { try FileManager.default.removeItem(at: folder) } catch { Issue.record(error) }
+        }
+        try await body(Tools(into: folder), folder)
     }
 
     private func sample() throws -> Data {

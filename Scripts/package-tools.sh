@@ -16,11 +16,12 @@ chmod +x "$out/$triple/$program"
 bash Scripts/fetch-release-file.sh perfetto-ui.zip .upstream/viewer
 python3 -I Scripts/viewer-page.py .upstream/viewer Scripts/viewer-page.js "$out/runtime/trace_viewer.html"
 
-# The packages in the viewer change with Perfetto, and their licenses have to come along.
-# shortcut: sees only the packages the viewer names itself, not theirs; raise it when one of those brings a new license.
-tag=$(jq -r .tag upstream.json | tr -d '\r')
-curl -fsSL --retry 5 --retry-all-errors -o .upstream/viewer-package.json "https://raw.githubusercontent.com/google/perfetto/$tag/ui/package.json"
-while read -r package; do
-  grep -qxF -- "- $package" LICENSES/trace_viewer.txt || { echo "error: LICENSES/trace_viewer.txt has no license of $package, which the viewer now contains" >&2; exit 1; }
-done < <(jq -r '.dependencies | keys[]' .upstream/viewer-package.json | tr -d '\r')
+# The packages in the viewer change with Perfetto, and their licenses have to come along. The viewer's code names the package of each part.
+# shortcut: libraries compiled into the query program or the viewer's WebAssembly files are not seen here; read Perfetto's release notes
+# for new ones, and add a check when Perfetto publishes a list of them.
+packages=$(grep -ohE 'node_modules/\.pnpm/[^/]+/node_modules/(@[^/]+/)?[^/"'"'"' ]+' .upstream/viewer/*/frontend_bundle.js | sed -E 's#.*/node_modules/##' | sort -u)
+[ -n "$packages" ] || { echo "error: the viewer's code no longer names its packages, so their licenses can't be checked" >&2; exit 1; }
+for package in $packages; do
+  grep -qxF -- "- $package" LICENSES/trace_viewer.txt || { echo "error: LICENSES/trace_viewer.txt has no license of $package, which the viewer contains" >&2; exit 1; }
+done
 echo "packaged $out"

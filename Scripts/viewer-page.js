@@ -1,5 +1,5 @@
 // Starts Perfetto's viewer inside one page: answers every file the viewer asks for from the page itself.
-addEventListener('DOMContentLoaded', async () => {
+async function start() {
   const recording = document.getElementById('recording');
   if (!recording) {
     document.body.textContent = 'This page has no recording in it.';
@@ -7,7 +7,12 @@ addEventListener('DOMContentLoaded', async () => {
   }
   const root = 'https://viewer.invalid/'; // never contacted
   const types = {js: 'text/javascript', css: 'text/css', wasm: 'application/wasm', json: 'application/json', png: 'image/png', woff2: 'font/woff2'};
-  const bytes = (element) => Uint8Array.from(atob(element.textContent), (character) => character.charCodeAt(0));
+  const bytes = (element) => {
+    const text = atob(element.textContent);
+    const result = new Uint8Array(text.length); // filled in a loop, because Uint8Array.from can't take a text of 100 MB
+    for (let index = 0; index < text.length; index++) result[index] = text.charCodeAt(index);
+    return result;
+  };
   const urls = new Map([[root + 'recording', URL.createObjectURL(new Blob([bytes(recording)]))]]);
   for (const element of document.querySelectorAll('script[data-name]')) {
     const name = element.dataset.name;
@@ -56,4 +61,6 @@ addEventListener('DOMContentLoaded', async () => {
   const script = document.createElement('script');
   script.src = root + 'frontend_bundle.js';
   document.head.append(script);
-});
+}
+
+addEventListener('DOMContentLoaded', () => start().catch((error) => { document.body.textContent = `The recording can't be shown. ${error}`; }));
