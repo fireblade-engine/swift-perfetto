@@ -35,6 +35,9 @@ let package = Package(
 > [!IMPORTANT]
 > Depend on a release, not on `main`: the prebuilt libraries are attached to releases only.
 
+> [!NOTE]
+> The macOS library is arm64 only (Apple silicon Macs); there is no x86_64 slice. With `xcodebuild` or Xcode, build arm64 only: set `ARCHS=arm64` or `EXCLUDED_ARCHS=x86_64`. Otherwise dependency scanning fails with `Unable to resolve module dependency: 'CPerfetto'`. `swift build` on Apple silicon is unaffected.
+
 ---
 
 ## Quickstart

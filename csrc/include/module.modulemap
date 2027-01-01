@@ -1,0 +1,4 @@
+module CPerfetto [system] {
+    header "CPerfetto.h"
+    export *
+}
