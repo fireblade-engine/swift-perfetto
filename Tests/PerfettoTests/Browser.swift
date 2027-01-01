@@ -27,7 +27,8 @@ enum Browser: String, CaseIterable {
 
     /// Opens the page and returns what it shows once it holds the text, or after a minute.
     func text(of page: URL, waitingFor expected: String) async throws -> String {
-        guard let folder = ProcessInfo.processInfo.environment[driver.folder] else {
+        // On Windows the runners write the names in another case, which makes no difference to Windows.
+        guard let folder = ProcessInfo.processInfo.environment.first(where: { $0.key.uppercased() == driver.folder })?.value else {
             throw BrowserFailure(reason: "\(driver.folder) is not set")
         }
         #if os(Windows)
