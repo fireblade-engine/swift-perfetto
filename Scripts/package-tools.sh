@@ -19,7 +19,7 @@ python3 -I Scripts/viewer-page.py .upstream/viewer Scripts/viewer-page.js "$out/
 # The packages in the viewer change with Perfetto, and their licenses have to come along. The viewer's code names the package of each part.
 # shortcut: libraries compiled into the query program or the viewer's WebAssembly files are not seen here; read Perfetto's release notes
 # for new ones, and add a check when Perfetto publishes a list of them.
-packages=$(grep -ohE 'node_modules/\.pnpm/[^/]+/node_modules/(@[^/]+/)?[^/"'"'"' ]+' .upstream/viewer/*/frontend_bundle.js | sed -E 's#.*/node_modules/##' | sort -u)
+packages=$({ grep -ohE 'node_modules/\.pnpm/[^/]+/node_modules/(@[^/]+/)?[^/"'"'"' ]+' .upstream/viewer/*/frontend_bundle.js || true; } | sed -E 's#.*/node_modules/##' | sort -u)
 [ -n "$packages" ] || { echo "error: the viewer's code no longer names its packages, so their licenses can't be checked" >&2; exit 1; }
 for package in $packages; do
   grep -qxF -- "- $package" LICENSES/trace_viewer.txt || { echo "error: LICENSES/trace_viewer.txt has no license of $package, which the viewer contains" >&2; exit 1; }

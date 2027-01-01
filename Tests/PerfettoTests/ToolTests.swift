@@ -17,6 +17,33 @@ extension PerfettoTests {
         }
     }
 
+    @Test(.enabled(if: Tools.areExpected, "no archives in dist/"))
+    func pageAllowsNothingFromOutside() async throws {
+        try await withTools { tools, folder in
+            let page = folder.appending(path: "recording.html")
+            try tools.writePage(showing: sample(), to: page)
+            let html = String(decoding: try Data(contentsOf: page), as: UTF8.self)
+            let start = try #require(html.range(of: "Content-Security-Policy\" content=\""))
+            let policy = html[start.upperBound...].prefix { $0 != "\"" }
+            let rules = policy.split(separator: "; ").map(String.init).filter { !$0.hasPrefix("script-src ") }
+            #expect(rules == [
+                "default-src 'none'", "worker-src blob:", "style-src 'unsafe-inline' blob:", "font-src data:", "img-src data: blob:",
+                "connect-src data: blob:", "form-action 'none'", "base-uri 'none'",
+            ])
+            #expect(policy.contains("; script-src 'sha256-"))
+        }
+    }
+
+    /// SwiftPM downloads every binary target of the package, so the tools must not be one.
+    @Test(.enabled(if: Tools.areExpected, "no archives in dist/"))
+    func packageDoesNotDownloadTheTools() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "swift-perfetto-\(UUID().uuidString)")
+        let root = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../..").standardizedFileURL
+        let manifest = try run("swift", ["package", "dump-package", "--package-path", root.path, "--scratch-path", folder.path], in: root)
+        #expect(manifest.contains("CPerfetto_"))
+        #expect(!manifest.contains("trace_processor_shell"))
+    }
+
     @Test(.enabled(if: Tools.areExpected && isOnGitHub, "needs the archives in dist/ and the browsers of GitHub's runners"), arguments: Browser.allCases)
     func viewerShowsTheLanesAndReachesNobody(in browser: Browser) async throws {
         try await withTools { tools, folder in

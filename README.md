@@ -80,7 +80,7 @@ Each release has an archive `trace_processor_shell_<Apple|Linux|Windows>.artifac
   <script type="application/octet-stream" id="recording">BASE64 OF THE RECORDING</script>
   ```
 
-The page is made by `Scripts/viewer-page.py` from Perfetto's own files. Only the style sheet is changed: it has the fonts inside.
+The page is made by `Scripts/viewer-page.py` from Perfetto's own files. The help of its SQL editor (completion and formatting) is left out. Only the style sheet is changed: it has the fonts inside.
 
 ---
 

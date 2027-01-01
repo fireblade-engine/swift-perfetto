@@ -14,9 +14,9 @@ import sys
 
 viewer, start, page = map(pathlib.Path, sys.argv[1:])
 [version] = [folder for folder in viewer.iterdir() if folder.is_dir()]
-# Not used to show a recording: converters for other formats, Chrome's older viewer, pictures of the recording page, and second copies of
-# files in assets/.
-unused = ("ai_skills/", "traceconv", "syntaqlite-", "assets/catapult", "assets/rec_", "manifest.json", "index.html")
+# Not used to show a recording: converters for other formats, Chrome's older viewer, pictures of the recording page, and the help of the
+# SQL editor (syntaqlite), which is made of Rust libraries whose licenses Perfetto doesn't list.
+unused = ("ai_skills/", "traceconv", "syntaqlite-", "assets/syntaqlite-", "assets/catapult", "assets/rec_", "manifest.json", "index.html")
 
 
 def encoded(data: bytes) -> str:
