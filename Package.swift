@@ -9,10 +9,11 @@ let binaries: [Target] = []
 let platforms: [SupportedPlatform] = []
 // END PLATFORMS
 
-// Perfetto is C++ behind its C interface.
-let cxxRuntime: [LinkerSetting] = [
+// Perfetto is C++ behind its C interface, and uses sockets.
+let systemLibraries: [LinkerSetting] = [
     .linkedLibrary("c++", .when(platforms: [.macOS, .iOS, .tvOS, .visionOS])),
-    .linkedLibrary("stdc++", .when(platforms: [.linux]))
+    .linkedLibrary("stdc++", .when(platforms: [.linux])),
+    .linkedLibrary("ws2_32", .when(platforms: [.windows]))
 ]
 
 let package = Package(
@@ -23,8 +24,8 @@ let package = Package(
         .target(
             name: "Perfetto",
             dependencies: binaries.map { .target(name: $0.name) },
-            linkerSettings: cxxRuntime
+            linkerSettings: systemLibraries
         ),
-        .testTarget(name: "PerfettoTests", dependencies: ["Perfetto"], linkerSettings: cxxRuntime)
+        .testTarget(name: "PerfettoTests", dependencies: ["Perfetto"], linkerSettings: systemLibraries)
     ]
 )
