@@ -27,7 +27,9 @@ enum Browser: String, CaseIterable {
         switch self {
         case .chrome: Capabilities(browserName: "chrome", chrome: Arguments(args: ["--headless=new"]))
         // Ubuntu doesn't let Edge build its sandbox. The test only opens a page it wrote itself.
-        case .edge: Capabilities(browserName: "MicrosoftEdge", edge: Arguments(args: ["--headless=new", "--no-sandbox"]))
+        // A slowly starting Edge sometimes never reports the end of its own first page, and its driver would wait for that before it
+        // opens ours. So it doesn't wait for pages; the test waits for the text itself.
+        case .edge: Capabilities(browserName: "MicrosoftEdge", pageLoadStrategy: "none", edge: Arguments(args: ["--headless=new", "--no-sandbox"]))
         case .firefox: Capabilities(browserName: "firefox", firefox: Arguments(args: ["-headless"]))
         #if os(macOS)
         case .safari: Capabilities(browserName: "safari")
@@ -60,7 +62,7 @@ enum Browser: String, CaseIterable {
         var text = ""
         for _ in 0..<60 where !text.contains(expected) {
             try await Task.sleep(for: .seconds(1))
-            text = try await evaluate("return document.body.innerText", in: session)
+            text = try await evaluate("return document.body?.innerText ?? ''", in: session)
         }
         // The address belongs to nobody, so an answer can't be the reason that nothing is stopped.
         let stopped = try await evaluate("""
@@ -186,12 +188,14 @@ extension Browser {
 
     private struct Capabilities: Encodable {
         let browserName: String
+        var pageLoadStrategy: String?
         var chrome: Arguments?
         var edge: Arguments?
         var firefox: Arguments?
 
         enum CodingKeys: String, CodingKey {
             case browserName
+            case pageLoadStrategy
             case chrome = "goog:chromeOptions"
             case edge = "ms:edgeOptions"
             case firefox = "moz:firefoxOptions"
