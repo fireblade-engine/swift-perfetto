@@ -15,7 +15,7 @@
       "customType": "regex",
       "managerFilePatterns": ["/^upstream\\.json$/"],
       "matchStrings": ["\"repository\":\\s*\"https://github\\.com/(?<depName>[^\"]+)\",\\s*\"commit\":\\s*\"(?<currentDigest>[0-9a-f]{40})\",\\s*\"tag\":\\s*\"(?<currentValue>[^\"]+)\""],
-      "datasourceTemplate": "github-tags",
+      "datasourceTemplate": "github-releases",
       "versioningTemplate": "semver-coerced"
     }
   ]
