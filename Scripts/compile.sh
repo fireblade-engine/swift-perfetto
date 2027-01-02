@@ -92,7 +92,7 @@ case "$family" in
     done < <(bash "${FRB_SHARED_ACTIONS:?set FRB_SHARED_ACTIONS to a shared-actions checkout}/scripts/platforms.sh" apple-triples | grep macosx)
     ;;
   linux) compile_triple x86_64-unknown-linux-gnu x86_64-unknown-linux-gnu clang -fPIC "${common[@]}" ;;
-  # The runner's MSVC STL may demand a newer Clang than the Swift toolchain's (STL1000); the C++ code built here does not
+  # The MSVC STL may demand a newer Clang than the Swift toolchain's (STL1000); the C++ code built here does not
   # need the newest compiler, so the version check is relaxed.
   windows) compile_triple x86_64-unknown-windows-msvc x86_64-unknown-windows-msvc clang -fms-runtime-lib=dll -D_CRT_SECURE_NO_WARNINGS -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH "${common[@]}" ;;
 esac

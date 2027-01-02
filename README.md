@@ -10,7 +10,7 @@
 
 ## Installation
 
-swift-perfetto requires Swift 6.2 or later and Swift Package Manager (SPM). It supports macOS (arm64), Linux (x86_64), and Windows (x86_64).
+swift-perfetto requires Swift 6.2 or later and Swift Package Manager (SPM). It supports macOS (arm64), Linux (x86_64), and Windows (x86_64). On Windows, from 60.0.2, the library links with Visual Studio 2022 (Microsoft toolset 14.44) and newer.
 
 Add it to your `Package.swift`:
 
@@ -22,7 +22,7 @@ let package = Package(
     name: "MyApp",
     platforms: [.macOS(.v15)],
     dependencies: [
-        .package(url: "https://github.com/fireblade-engine/swift-perfetto.git", from: "60.0.0")
+        .package(url: "https://github.com/fireblade-engine/swift-perfetto.git", from: "60.0.2")
     ],
     targets: [
         .executableTarget(
@@ -71,7 +71,7 @@ Every function is documented in `CPerfetto.h`. The library itself is documented 
 
 ### Reading a recording
 
-Each release has an archive `trace_processor_shell_<Apple|Linux|Windows>.artifactbundle.zip` with what reads the recordings. It is of the same Perfetto release as the library. SwiftPM doesn't download it; its URL and checksum are in the `Package.swift` of the release.
+Each release has an archive `trace_processor_shell_<Apple|Linux|Windows>.artifactbundle.zip` with what reads the recordings. It is of the same Perfetto release as the library. The Linux program is built from Perfetto's source, so that it also runs on processors without AVX2; the macOS and Windows programs are Google's. SwiftPM doesn't download it; its URL and checksum are in the `Package.swift` of the release.
 
 - `bin/<triple>/trace_processor_shell` answers questions in SQL: `trace_processor_shell query app.pftrace "select name, dur from slice"`.
 - `runtime/trace_viewer.html` is Perfetto's viewer as one page. It needs no web server. Its policy stops everything it would load or send by itself; links you click still open. To show a recording, write a copy of the page with this line added at its end, and open the copy in a browser (tested with Chrome, Edge and Firefox on every system, and with Safari on macOS from a local server, because its driver can't open files):
